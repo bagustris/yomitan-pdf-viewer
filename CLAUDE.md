@@ -63,7 +63,10 @@ also reapplies this project's changes on top of the fresh vendor code:
   patches `viewer.mjs` to reference it instead of PDF.js's own sample PDF
 - injects the PWA `<meta theme-color>`, manifest `<link>`, and
   `pwa-register.js` `<script>` tags into `web/index.html`
-- bumps the version embedded in `service-worker.js`'s `CACHE_NAME`
+- bumps the version embedded in `service-worker.js`'s `CACHE_NAME` (keeping its
+  `-rN` suffix, which is bumped by hand when the cached set changes)
+- runs `generate-precache.sh` to regenerate `precache-assets.js`, the list of
+  CMaps, fonts, images and fallback locale that `APP_SHELL` includes
 
 Any future customization of the vendored viewer needs to be added to this
 script (not just to the working tree), or it will be silently lost on the next
