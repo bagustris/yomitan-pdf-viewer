@@ -54,6 +54,7 @@ mv web "$temp_dir/previous-web"
 mv build "$temp_dir/previous-build"
 mv "$staged_web" web
 mv "$staged_build" build
-sed -i -E "s/(const CACHE_NAME = \\\"yomitan-pdf-viewer-pdfjs-)[^\\\"]+(\\\";)/\\1$pdfjs_version\\2/" service-worker.js
+sed -i -E "s/(const CACHE_NAME = \\\"yomitan-pdf-viewer-pdfjs-)[0-9.]+/\\1$pdfjs_version/" service-worker.js
+./generate-precache.sh
 
 echo "Updated PDF.js to $pdfjs_version."
