@@ -15,7 +15,8 @@ for optional_dir in web/wasm web/iccs; do
   fi
 done
 
-# Translations are cached on use; only the en-US fallback is precached.
+# Only the en-US fallback is listed here. At install time the service worker adds
+# the translation for the user's own language; others are cached on use.
 assets=$(find "${asset_dirs[@]}" web/locale/en-US -type f ! -name 'LICENSE*' | LC_ALL=C sort)
 
 {

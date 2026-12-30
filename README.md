@@ -17,13 +17,13 @@ similar pop-up dictionary extensions.
 Open <https://bagustris.github.io/yomitan-pdf-viewer/web/> and use the
 browser's **Install app** control (typically in the address bar or browser
 menu). You only need an internet connection for this one-time visit: the
-service worker downloads the viewer along with its CMaps, fonts, and icons
-(about 3 MB of support files), so the installed app keeps working offline
-afterward. Let that first download finish before disconnecting.
+service worker downloads the viewer along with its CMaps, fonts, icons, and the
+interface translation for your browser's language (about 3 MB of support
+files), so the installed app keeps working offline afterward. Let that first
+download finish before disconnecting.
 
-Interface translations are the exception: they are cached when used. If your
-browser is not set to US English, reload the viewer once while online to keep
-its interface translated offline. This does not affect PDF text or lookups.
+A new version is downloaded in the background and starts after you close all
+viewer windows.
 
 PDF files selected through the Open File button stay local and are never
 uploaded — the hosted page only serves the static viewer, not your documents.
