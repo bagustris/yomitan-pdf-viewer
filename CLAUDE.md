@@ -45,8 +45,16 @@ it's static assets plus these two shell scripts.
   PWA layer added on top of stock PDF.js. `service-worker.js` cache-first-caches
   everything in its `APP_SHELL` list except `.pdf` requests (a locally served
   PDF can change independently of the cached viewer shell, so PDFs are always
-  fetched fresh). `CACHE_NAME` embeds the PDF.js version so an update can't
-  serve mixed old/new assets from a stale cache.
+  fetched fresh). At install it also stores the translation for
+  `navigator.language`. `CACHE_NAME` embeds the PDF.js version so an update
+  can't serve mixed old/new assets from a stale cache.
+  - Never call `skipWaiting()`: activating a new PDF.js release under a running
+    viewer mixes the old `pdf.mjs` with the new `pdf.worker.mjs`, and documents
+    no longer open. An update waits until all viewer windows are closed.
+  - On `localhost`/`127.0.0.1` it is network-first and stores nothing at
+    runtime, so edits show on reload and other projects served on the same port
+    are not replaced by the viewer. Test the hosted, cache-first path through
+    another host name, e.g. `http://viewer.localhost:8000/web/` in Firefox.
 - `yomitan-pdf-viewer.pdf` (repo root) — source copy of the default document;
   `update.sh` copies it into a freshly staged `web/` on every update.
 

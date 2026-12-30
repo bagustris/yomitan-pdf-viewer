@@ -6,7 +6,7 @@ importScripts("./precache-assets.js");
 // release in the cache name ensures that an updated viewer cannot keep serving
 // files from an older distribution. Bump the -rN suffix when changing what is
 // cached without changing the PDF.js release.
-const CACHE_NAME = "yomitan-pdf-viewer-pdfjs-4.10.38-r2";
+const CACHE_NAME = "yomitan-pdf-viewer-pdfjs-4.10.38-r3";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -26,9 +26,36 @@ const APP_SHELL = [
   ...self.PRECACHE_ASSETS
 ];
 
+// During development, localhost may serve edited files, or a different project
+// on the same port. There the cache is only a fallback for when no server runs.
+const IS_LOCALHOST = ["localhost", "127.0.0.1"].includes(self.location.hostname);
+
+// The viewer's interface follows navigator.language. Store that translation too.
+// This is optional: a failure must not stop the installation.
+async function cacheOwnTranslation(cache) {
+  try {
+    const paths = await (await cache.match("./web/locale/locale.json")).json();
+    const tag = self.navigator.language.toLowerCase();
+    const base = tag.split("-", 1)[0];
+    // PDF.js uses the exact tag or its base ("de-at" -> "de"), and one of the
+    // regions for a bare tag ("es" -> "es-es").
+    const own = Object.keys(paths).filter(
+      (key) => key === tag || key === base || key.startsWith(`${tag}-`)
+    );
+    await cache.addAll(own.map((key) => `./web/locale/${paths[key]}`));
+  } catch (error) {
+    console.warn("Unable to store the interface translation:", error);
+  }
+}
+
+// There is deliberately no skipWaiting(): a new version waits until every viewer
+// window is closed. Activating earlier would hand a running viewer the PDF.js
+// worker of another release, and it could not open documents any more.
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)).then(() => self.skipWaiting())
+    caches
+      .open(CACHE_NAME)
+      .then((cache) => cache.addAll(APP_SHELL).then(() => cacheOwnTranslation(cache)))
   );
 });
 
@@ -58,8 +85,27 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // Only this version's cache: a waiting update already has its own next to it.
+  // A page is found without its ?file=..., or it would come from the new version.
+  const fromCache = (request) =>
+    caches.match(request, {
+      cacheName: CACHE_NAME,
+      ignoreSearch: event.request.mode === "navigate"
+    });
+  const whenOffline = () =>
+    event.request.mode === "navigate"
+      ? fromCache(new URL("./web/index.html", self.location.href))
+      : Response.error();
+
+  if (IS_LOCALHOST) {
+    event.respondWith(
+      fetch(event.request).catch(async () => (await fromCache(event.request)) || whenOffline())
+    );
+    return;
+  }
+
   event.respondWith(
-    caches.match(event.request).then((cachedResponse) => {
+    fromCache(event.request).then((cachedResponse) => {
       if (cachedResponse) {
         return cachedResponse;
       }
@@ -69,7 +115,7 @@ self.addEventListener("fetch", (event) => {
           // PDFs may be supplied by a local server and change independently of
           // the viewer. Do not make those documents cache-first; the bundled
           // PDF is already part of APP_SHELL.
-          if (response.ok && !requestUrl.pathname.endsWith(".pdf")) {
+          if (response.ok && !requestUrl.pathname.toLowerCase().endsWith(".pdf")) {
             const responseCopy = response.clone();
             event.waitUntil(
               caches
@@ -82,12 +128,7 @@ self.addEventListener("fetch", (event) => {
           }
           return response;
         })
-        .catch(() => {
-          if (event.request.mode === "navigate") {
-            return caches.match(new URL("./web/index.html", self.location.href));
-          }
-          return Response.error();
-        });
+        .catch(whenOffline);
     })
   );
 });
